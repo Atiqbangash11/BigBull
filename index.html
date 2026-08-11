@@ -34,6 +34,53 @@
         .pb-safe {
             padding-bottom: env(safe-area-inset-bottom, 1rem);
         }
+        /* Loader: bike + smoke animation */
+        #loading-overlay {
+            display: none;
+            background: linear-gradient(0deg, rgba(255,255,255,0.6), rgba(255,255,255,0.2));
+            backdrop-filter: blur(4px);
+        }
+
+        .bike { 
+            transform-origin: left center;
+            animation: bike-move 1s ease-in-out infinite;
+        }
+
+        .smoke { 
+            position: absolute;
+            left: 40%;
+            top: 45%;
+            width: 140px;
+            height: 40px;
+            pointer-events: none;
+        }
+
+        .smoke span {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 18px;
+            height: 18px;
+            background: rgba(200,200,200,0.25);
+            border-radius: 999px;
+            animation: puff 1.6s linear infinite;
+        }
+
+        .smoke span:nth-child(2){ left: 28px; animation-delay: .2s; transform: scale(.9); }
+        .smoke span:nth-child(3){ left: 56px; animation-delay: .4s; transform: scale(.8); }
+        .smoke span:nth-child(4){ left: 84px; animation-delay: .6s; transform: scale(.7); }
+
+        @keyframes bike-move {
+            0% { transform: translateX(0) rotate(0deg); }
+            50% { transform: translateX(6px) rotate(-1deg); }
+            100% { transform: translateX(0) rotate(0deg); }
+        }
+
+        @keyframes puff {
+            0% { transform: translateY(0) scale(0.6); opacity: 0.6 }
+            50% { transform: translateY(-14px) scale(1); opacity: 0.4 }
+            100% { transform: translateY(-30px) scale(1.4); opacity: 0 }
+        }
     </style>
 </head>
 <body class="bg-gray-50 text-gray-900 antialiased selection:bg-red-500 selection:text-white pb-20 md:pb-0">
@@ -115,7 +162,21 @@
         <section id="products" class="space-y-3">
             <h2 class="text-lg font-bold tracking-tight">Trending Items</h2>
             
-            <div id="products-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
+            <div id="products-grid" class="relative grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
+                <!-- Loading overlay (bike + smoke) -->
+                <div id="loading-overlay" class="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
+                    <div class="flex items-center gap-3">
+                        <div class="smoke">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+                        <div class="bike text-2xl text-gray-700">
+                            <i class="fa-solid fa-motorcycle"></i>
+                        </div>
+                    </div>
+                </div>
                 <!-- Products will be loaded here dynamically -->
             </div>
         </section>
@@ -335,7 +396,7 @@
         let products = [];
 
         document.addEventListener('DOMContentLoaded', () => {
-            fetchProducts();
+            loadProducts();
             updateCartUI();
         });
 
@@ -359,20 +420,52 @@
             }
         }
 
-        async function fetchProducts() {
+        const cacheKey = 'bb_products_cache';
+
+        function showLoading(show){
+            const el = document.getElementById('loading-overlay');
+            if(!el) return;
+            el.style.display = show ? 'flex' : 'none';
+        }
+
+        async function loadProducts(){
+            const grid = document.getElementById('products-grid');
+            // Render immediately from cache if available
+            try {
+                const cached = localStorage.getItem(cacheKey);
+                if(cached){
+                    const cachedData = JSON.parse(cached);
+                    products = cachedData;
+                    renderProducts(products);
+                }
+            } catch(e){
+                console.warn('Invalid cache, ignoring.');
+            }
+
+            // Fetch fresh data in background
+            showLoading(true);
             try {
                 const response = await fetch(endpoint);
                 if (!response.ok) throw new Error('Product fetch failed');
-                products = await response.json();
+                const fresh = await response.json();
+                products = fresh;
+                // Update cache and re-render silently
+                try { localStorage.setItem(cacheKey, JSON.stringify(fresh)); } catch(e){ console.warn('Unable to write cache', e); }
                 renderProducts(products);
             } catch (error) {
-                const grid = document.getElementById('products-grid');
-                grid.innerHTML = `
-                    <div class="col-span-full p-6 text-center bg-white rounded-3xl border border-red-100 text-red-600">
-                        <p class="font-bold">Products could not be loaded.</p>
-                        <p class="text-sm mt-2">Please refresh the page or try again later.</p>
-                    </div>`;
+                // If there was no cached content, show an error card
+                const cached = localStorage.getItem(cacheKey);
+                if(!cached){
+                    grid.innerHTML = `
+                        <div class="col-span-full p-6 text-center bg-white rounded-3xl border border-red-100 text-red-600">
+                            <p class="font-bold">Products could not be loaded.</p>
+                            <p class="text-sm mt-2">Please refresh the page or try again later.</p>
+                        </div>`;
+                }
                 console.error(error);
+            } finally {
+                // small delay so animation feels smooth
+                setTimeout(()=> showLoading(false), 250);
             }
         }
 
