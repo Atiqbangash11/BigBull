@@ -492,25 +492,26 @@
                     ? `<button disabled class="bg-gray-200 text-gray-400 cursor-not-allowed p-2 rounded-xl"><i class="fa-solid fa-ban text-xs"></i></button>`
                     : `<button onclick="addToCart('${escapeHtml(title)}', '${escapeHtml(category)}', ${price})" class="bg-red-600 text-white p-2 rounded-xl hover:bg-black transition"><i class="fa-solid fa-plus text-xs"></i></button>`;
 
-                return `
-                    <div class="bg-white rounded-2xl p-3 border border-gray-100 shadow-sm hover:shadow-md transition flex flex-col justify-between">
-                        <div class="relative bg-gray-100 rounded-xl overflow-hidden aspect-square mb-3">
-                            ${outOfStock ? `<span class="absolute top-2 left-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full uppercase z-10">Out of Stock</span>` : ''}
-                            <img src="${imageUrl}" alt="${title}" class="w-full h-full object-cover">
-                            <button class="absolute top-2 right-2 bg-white/80 backdrop-blur-md p-1.5 rounded-full text-gray-600 hover:text-red-600 text-xs">
-                                <i class="fa-regular fa-heart"></i>
-                            </button>
-                        </div>
-                        <div class="space-y-1">
-                            <span class="text-[10px] uppercase font-bold text-gray-400">${category}</span>
-                            <h3 class="text-xs sm:text-sm font-bold truncate">${title}</h3>
-                            ${lowStockNotice}
-                            <div class="flex items-center justify-between pt-2">
-                                <span class="text-sm sm:text-base font-extrabold text-gray-900">Rs. ${price.toLocaleString()}</span>
-                                ${actionButton}
-                            </div>
-                        </div>
-                    </div>`;
+             return `
+    <div class="min-w-0 bg-white rounded-2xl p-2.5 sm:p-3 border border-gray-100 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+        <div class="relative bg-gray-100 rounded-xl overflow-hidden aspect-square p-1 sm:p-1.5 mb-3 flex items-center justify-center border-2 border-gray-300">
+            ${outOfStock ? `<span class="absolute top-2 left-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full uppercase z-10">Out of Stock</span>` : ''}
+            <img src="${imageUrl}" alt="${title}" loading="lazy" decoding="async" class="block w-full h-full object-contain object-center scale-110 sm:scale-115 transform transition-transform">
+            <button class="absolute top-2 right-2 bg-white/80 backdrop-blur-md p-1.5 rounded-full text-gray-600 hover:text-red-600 text-xs z-10">
+                <i class="fa-regular fa-heart"></i>
+            </button>
+        </div>
+        <div class="min-w-0 space-y-1">
+            <span class="text-[10px] uppercase font-bold text-gray-400">${category}</span>
+            <h3 class="text-xs sm:text-sm font-bold truncate">${title}</h3>
+            ${lowStockNotice}
+            <div class="flex items-center justify-between pt-2">
+                <span class="text-sm sm:text-base font-extrabold text-gray-900">Rs. ${price.toLocaleString()}</span>
+                ${actionButton}
+            </div>
+        </div>
+    </div>`;
+
             }).join('');
         }
 
