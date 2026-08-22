@@ -81,6 +81,98 @@
             50% { transform: translateY(-14px) scale(1); opacity: 0.4 }
             100% { transform: translateY(-30px) scale(1.4); opacity: 0 }
         }
+
+        /* ===== Quick View Modal (scoped qv- classes) ===== */
+        #quickview-backdrop {
+            -webkit-backdrop-filter: blur(14px);
+            backdrop-filter: blur(14px);
+        }
+        #quickview-panel {
+            overscroll-behavior: contain;
+        }
+        .qv-nav-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 2.5rem;
+            height: 2.5rem;
+            border-radius: 9999px;
+            background: rgba(255,255,255,0.9);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #111827;
+            transition: background .2s, transform .2s;
+            z-index: 5;
+        }
+        .qv-nav-btn:hover { background: #fff; }
+        .qv-nav-btn:active { transform: translateY(-50%) scale(0.92); }
+        #qv-image {
+            transition: opacity .15s ease, transform .18s ease;
+            transform-origin: center center;
+            will-change: transform;
+        }
+        #qv-image.qv-panning {
+            transition: opacity .15s ease; /* no transform transition while actively dragging */
+        }
+        #qv-image-wrap {
+            touch-action: none; /* we handle pan/pinch/swipe ourselves */
+        }
+        .qv-zoom-controls {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            display: flex;
+            gap: 6px;
+            z-index: 6;
+        }
+        .qv-zoom-btn {
+            width: 2rem;
+            height: 2rem;
+            border-radius: 9999px;
+            background: rgba(255,255,255,0.92);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            color: #111827;
+            font-weight: 700;
+            font-size: 1rem;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background .2s;
+        }
+        .qv-zoom-btn:hover { background: #fff; }
+        .qv-zoom-btn:active { transform: scale(0.92); }
+        .qv-thumb-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 9999px;
+            background: #d1d5db;
+            transition: background .2s, width .2s;
+        }
+        .qv-thumb-dot.active {
+            background: #DC2626;
+            width: 16px;
+        }
+        body.qv-locked {
+            overflow: hidden;
+        }
+
+        /* ===== Order Success Popup (scoped os- classes) ===== */
+        #order-success-overlay {
+            -webkit-backdrop-filter: blur(6px);
+            backdrop-filter: blur(6px);
+        }
+        #order-success-card {
+            transition: opacity .3s ease, transform .3s ease;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #order-success-card,
+            #order-success-overlay {
+                transition: none !important;
+            }
+        }
     </style>
 </head>
 <body class="bg-gray-50 text-gray-900 antialiased selection:bg-red-500 selection:text-white pb-20 md:pb-0">
@@ -144,20 +236,15 @@
         </section>
 
         <!-- Categories (Horizontal Scroll for Mobile) -->
-        <section class="space-y-3">
-            <div class="flex justify-between items-center">
-                <h2 class="text-lg font-bold tracking-tight">Categories</h2>
-                <a href="#" class="text-xs font-semibold text-red-600">See All</a>
-            </div>
-            <div class="flex items-center gap-3 overflow-x-auto no-scrollbar py-1">
-                <button class="flex-none bg-black text-white px-5 py-2 rounded-2xl text-xs font-semibold shadow-md">All Products</button>
-                <button class="flex-none bg-white text-gray-700 border border-gray-200 px-5 py-2 rounded-2xl text-xs font-semibold hover:border-red-500">Clothing</button>
-                <button class="flex-none bg-white text-gray-700 border border-gray-200 px-5 py-2 rounded-2xl text-xs font-semibold hover:border-red-500">Shoes</button>
-                <button class="flex-none bg-white text-gray-700 border border-gray-200 px-5 py-2 rounded-2xl text-xs font-semibold hover:border-red-500">Accessories</button>
-                <button class="flex-none bg-white text-gray-700 border border-gray-200 px-5 py-2 rounded-2xl text-xs font-semibold hover:border-red-500">Gadgets</button>
-            </div>
-        </section>
-
+     <section class="space-y-3">
+    <div class="flex justify-between items-center">
+        <h2 class="text-lg font-bold tracking-tight">Categories</h2>
+    </div>
+    <!-- Static buttons hata kar 'category-bar' ID lagayein -->
+    <div id="category-bar" class="flex items-center gap-3 overflow-x-auto no-scrollbar py-1">
+        <!-- Buttons JS se auto-render honge -->
+    </div>
+</section>
         <!-- Product Grid (2-Column Mobile, 4-Column Desktop) -->
         <section id="products" class="space-y-3">
             <h2 class="text-lg font-bold tracking-tight">Trending Items</h2>
@@ -369,15 +456,35 @@
             </div>
 
             <!-- Cart Footer -->
-            <div class="p-4 border-t border-gray-100 space-y-4 bg-gray-50">
+            <div class="p-4 border-t border-gray-100 space-y-4 bg-gray-50 max-h-[70vh] overflow-y-auto">
                 <div class="space-y-3">
                     <label class="block text-sm font-semibold text-gray-700">Customer Name</label>
                     <input id="cust-name" type="text" placeholder="Enter your name" class="w-full bg-white border border-gray-200 rounded-2xl px-4 py-3 text-sm outline-none focus:border-red-500">
                 </div>
                 <div class="space-y-3">
                     <label class="block text-sm font-semibold text-gray-700">Phone Number</label>
-                    <input id="cust-phone" type="text" placeholder="Enter phone number" class="w-full bg-white border border-gray-200 rounded-2xl px-4 py-3 text-sm outline-none focus:border-red-500">
+                    <input id="cust-phone" type="tel" inputmode="numeric" maxlength="11" placeholder="Enter phone number" class="w-full bg-white border border-gray-200 rounded-2xl px-4 py-3 text-sm outline-none focus:border-red-500">
                 </div>
+
+                <!-- Customer Address -->
+                <div class="space-y-3 pt-1 border-t border-gray-200">
+                    <h3 class="text-sm font-bold text-gray-800 pt-3">Customer Address</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="space-y-1.5">
+                            <label class="block text-sm font-semibold text-gray-700">Province</label>
+                            <input id="cust-province" type="text" placeholder="Enter your province" class="w-full bg-white border border-gray-200 rounded-2xl px-4 py-3 text-sm outline-none focus:border-red-500">
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="block text-sm font-semibold text-gray-700">City</label>
+                            <input id="cust-city" type="text" placeholder="Enter your city" class="w-full bg-white border border-gray-200 rounded-2xl px-4 py-3 text-sm outline-none focus:border-red-500">
+                        </div>
+                    </div>
+                    <div class="space-y-1.5">
+                        <label class="block text-sm font-semibold text-gray-700">Home Address</label>
+                        <textarea id="cust-address" rows="3" placeholder="Enter your complete home address" class="w-full bg-white border border-gray-200 rounded-2xl px-4 py-3 text-sm outline-none focus:border-red-500 resize-none"></textarea>
+                    </div>
+                </div>
+
                 <div class="flex justify-between items-center font-bold text-base">
                     <span>Total Amount:</span>
                     <span id="cart-total" class="text-red-600">Rs. 0</span>
@@ -389,9 +496,112 @@
         </div>
     </div>
 
+    <!-- ================= QUICK VIEW MODAL ================= -->
+    <div id="quickview-modal" class="fixed inset-0 z-[100] hidden items-center justify-center">
+        <!-- Darkened blurred backdrop -->
+        <div id="quickview-backdrop" onclick="closeQuickView()" class="absolute inset-0 bg-black/60 opacity-0 transition-opacity duration-300"></div>
+
+        <!-- Modal Panel -->
+        <div id="quickview-panel" class="relative bg-white w-full h-full sm:h-auto sm:max-h-[92vh] sm:w-auto sm:max-w-4xl sm:rounded-3xl overflow-y-auto shadow-2xl scale-95 opacity-0 transition-all duration-300 no-scrollbar">
+
+            <!-- Close Button -->
+            <button onclick="closeQuickView()" aria-label="Close" class="fixed sm:absolute top-3 right-3 sm:top-4 sm:right-4 z-20 w-10 h-10 rounded-full bg-white/90 shadow-md flex items-center justify-center text-gray-700 hover:text-red-600 hover:bg-white transition">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+
+            <div class="sm:grid sm:grid-cols-2 sm:gap-8 p-4 pt-14 sm:p-8">
+
+                <!-- Gallery -->
+                <div class="qv-gallery">
+                    <div id="qv-image-wrap" class="relative bg-gray-100 rounded-2xl overflow-hidden aspect-square flex items-center justify-center border-2 border-gray-100"
+                         ontouchstart="qvTouchStart(event)" ontouchmove="qvTouchMove(event)" ontouchend="qvTouchEnd(event)"
+                         onwheel="qvWheelZoom(event)" ondblclick="qvToggleZoom()"
+                         onmousedown="qvPanStart(event)" onmousemove="qvPanMove(event)" onmouseup="qvPanEnd(event)" onmouseleave="qvPanEnd(event)">
+                        <img id="qv-image" src="" alt="" class="w-full h-full object-contain object-center p-4">
+                        <button id="qv-prev" onclick="changeQuickImage(-1)" class="qv-nav-btn left-3 hidden">
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </button>
+                        <button id="qv-next" onclick="changeQuickImage(1)" class="qv-nav-btn right-3 hidden">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                        <div class="qv-zoom-controls">
+                            <button onclick="qvZoomBy(-0.5)" aria-label="Zoom out" class="qv-zoom-btn">−</button>
+                            <button onclick="qvZoomBy(0.5)" aria-label="Zoom in" class="qv-zoom-btn">+</button>
+                        </div>
+                    </div>
+                    <div id="qv-dots" class="flex items-center justify-center gap-1.5 mt-3"></div>
+                </div>
+
+                <!-- Info -->
+                <div class="qv-info space-y-3 mt-5 sm:mt-0">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="space-y-1">
+                            <span id="qv-category" class="text-[10px] uppercase font-bold tracking-wider text-gray-400"></span>
+                            <h2 id="qv-title" class="text-lg sm:text-2xl font-extrabold text-gray-900 leading-snug"></h2>
+                        </div>
+                        <button class="shrink-0 p-2 rounded-full text-gray-400 hover:text-red-600 hover:bg-gray-50 transition">
+                            <i class="fa-regular fa-heart"></i>
+                        </button>
+                    </div>
+
+                    <div id="qv-rating-section" class="hidden items-center gap-2">
+                        <div id="qv-rating-stars" class="text-amber-400 text-sm"></div>
+                        <span id="qv-rating-count" class="text-xs text-gray-500"></span>
+                    </div>
+
+                    <div id="qv-price" class="text-2xl sm:text-3xl font-black text-red-600"></div>
+                    <div id="qv-stock" class="text-xs sm:text-sm font-semibold"></div>
+
+                    <div class="flex items-center gap-3 pt-1">
+                        <span class="text-xs font-semibold text-gray-600">Quantity</span>
+                        <div class="flex items-center border border-gray-200 rounded-xl overflow-hidden">
+                            <button onclick="qvQtyChange(-1)" class="w-9 h-9 flex items-center justify-center text-gray-600 hover:bg-gray-100 transition">−</button>
+                            <span id="qv-qty" class="w-9 text-center text-sm font-bold">1</span>
+                            <button onclick="qvQtyChange(1)" class="w-9 h-9 flex items-center justify-center text-gray-600 hover:bg-gray-100 transition">+</button>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col gap-2.5 pt-2">
+                        <button id="qv-add-btn" onclick="quickViewAddToCart()" class="w-full bg-red-600 text-white font-bold py-3 rounded-2xl text-sm shadow-lg shadow-red-100 hover:bg-black transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-cart-shopping"></i> Add to Cart
+                        </button>
+                        <button id="qv-buy-btn" onclick="quickViewBuyNow()" class="w-full bg-red-50 text-red-600 font-bold py-3 rounded-2xl text-sm hover:bg-red-100 transition">
+                            Buy Now
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Description + Details (full width) -->
+            <div class="px-4 sm:px-8 pb-8 space-y-6">
+                <div id="qv-description-section" class="hidden space-y-2">
+                    <h3 class="text-sm font-bold text-gray-900">Product Description</h3>
+                    <p id="qv-description" class="text-xs sm:text-sm text-gray-600 leading-relaxed whitespace-pre-line"></p>
+                </div>
+
+                <div id="qv-details-section" class="hidden space-y-2">
+                    <h3 class="text-sm font-bold text-gray-900">Product Details</h3>
+                    <div id="qv-details-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 rounded-2xl border border-gray-100 overflow-hidden"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- ================= END QUICK VIEW MODAL ================= -->
+
+    <!-- ================= ORDER SUCCESS POPUP ================= -->
+    <div id="order-success-overlay" class="fixed inset-0 z-[200] hidden items-center justify-center p-4 bg-white/50 opacity-0 transition-opacity duration-300">
+        <div id="order-success-card" class="w-[calc(100%-32px)] sm:w-full sm:max-w-[420px] bg-white rounded-3xl shadow-2xl border border-gray-100 px-8 py-10 text-center scale-95 opacity-0">
+            <div class="text-4xl mb-3">🎉 ✨</div>
+            <h2 class="text-2xl font-extrabold text-gray-900 mb-2">Congratulations!</h2>
+            <p class="text-sm text-gray-700 leading-relaxed">Your order has been placed successfully.</p>
+            <p class="text-xs text-gray-400 mt-3">BigBul Team will contact you soon.</p>
+        </div>
+    </div>
+    <!-- ================= END ORDER SUCCESS POPUP ================= -->
+
     <!-- JavaScript Interactivity -->
     <script>
-        const endpoint = 'https://script.google.com/macros/s/AKfycbw_M44CHn_3-4AQmtQStTxHvTkkP6Ef9zjaxhBztHQtgYtDZpDQztbM24_fbHgA7CAumg/exec';
+        const endpoint = 'https://script.google.com/macros/s/AKfycbwwbMWnplz5NhxeF4lkLkmoh-uABmzJ7oaOFYN1iY9XTM8R4fpCeigqtgV-ZO-3b1OxhQ/exec';
         let cart = [];
         let products = [];
 
@@ -399,7 +609,25 @@
             loadProducts();
             updateCartUI();
         });
+        function filterCategory(cat) {
+    if (cat === 'All') {
+        renderProducts(products);
+    } else {
+        const filtered = products.filter(p => (p.Category || '').toLowerCase() === cat.toLowerCase());
+        renderProducts(filtered);
+    }
+}
+    function renderCategories() {
+    const categories = ['All', ...new Set(products.map(p => p.Category).filter(Boolean))];
+    const bar = document.getElementById('category-bar');
+    if (!bar) return;
 
+    bar.innerHTML = categories.map(cat => `
+        <button onclick="filterCategory('${cat}')" class="flex-none bg-white text-gray-700 border border-gray-200 px-5 py-2 rounded-2xl text-xs font-semibold hover:border-red-500 focus:bg-black focus:text-white transition">
+            ${cat === 'All' ? 'All Products' : cat}
+        </button>
+    `).join('');
+} 
         function toggleCart() {
             const drawer = document.getElementById('cart-drawer');
             const backdrop = document.getElementById('cart-backdrop');
@@ -428,7 +656,7 @@
             el.style.display = show ? 'flex' : 'none';
         }
 
-        async function loadProducts(){
+       async function loadProducts(){
             const grid = document.getElementById('products-grid');
             // Render immediately from cache if available
             try {
@@ -437,6 +665,7 @@
                     const cachedData = JSON.parse(cached);
                     products = cachedData;
                     renderProducts(products);
+                    renderCategories(); // <-- YAHAN CALL KAREIN (Cache data ke liye)
                 }
             } catch(e){
                 console.warn('Invalid cache, ignoring.');
@@ -452,6 +681,7 @@
                 // Update cache and re-render silently
                 try { localStorage.setItem(cacheKey, JSON.stringify(fresh)); } catch(e){ console.warn('Unable to write cache', e); }
                 renderProducts(products);
+                renderCategories(); // <-- YAHAN BHI CALL KAREIN (Fresh data ke liye)
             } catch (error) {
                 // If there was no cached content, show an error card
                 const cached = localStorage.getItem(cacheKey);
@@ -468,7 +698,6 @@
                 setTimeout(()=> showLoading(false), 250);
             }
         }
-
         function renderProducts(items) {
             const grid = document.getElementById('products-grid');
             if (!items || items.length === 0) {
@@ -480,30 +709,34 @@
                 return;
             }
 
-            grid.innerHTML = items.map(product => {
+            // Keep a reference to exactly what's currently rendered so quick-view
+            // can look products up by their on-screen index (Quick View feature).
+            window.qvCurrentItems = items;
+
+            grid.innerHTML = items.map((product, index) => {
                 const title = product.Title || 'Untitled Product';
                 const category = product.Category || 'Product';
                 const price = parseFloat(product.Price) || 0;
                 const stock = parseInt(product.Stock, 10) || 0;
-                const imageUrl = product.ImageURL || 'https://via.placeholder.com/400x400?text=No+Image';
+                const imageUrl = (product.ImageURL || '').split(',')[0].trim() || 'https://via.placeholder.com/400x400?text=No+Image';
                 const outOfStock = stock <= 0;
                 const lowStockNotice = !outOfStock && stock <= 5 ? `<span class="text-[10px] text-orange-600 font-semibold">Only ${stock} left!</span>` : '';
                 const actionButton = outOfStock
                     ? `<button disabled class="bg-gray-200 text-gray-400 cursor-not-allowed p-2 rounded-xl"><i class="fa-solid fa-ban text-xs"></i></button>`
-                    : `<button onclick="addToCart('${escapeHtml(title)}', '${escapeHtml(category)}', ${price})" class="bg-red-600 text-white p-2 rounded-xl hover:bg-black transition"><i class="fa-solid fa-plus text-xs"></i></button>`;
+                    : `<button onclick="event.stopPropagation(); addToCart('${escapeHtml(title)}', '${escapeHtml(category)}', ${price}, '${escapeHtml(imageUrl)}')" class="bg-red-600 text-white p-2 rounded-xl hover:bg-black transition"><i class="fa-solid fa-plus text-xs"></i></button>`;
 
              return `
-    <div class="min-w-0 bg-white rounded-2xl p-2.5 sm:p-3 border border-gray-100 shadow-sm hover:shadow-md transition flex flex-col justify-between">
-        <div class="relative bg-gray-100 rounded-xl overflow-hidden aspect-square p-1 sm:p-1.5 mb-3 flex items-center justify-center border-2 border-gray-300">
+    <div onclick="openQuickView(${index})" class="min-w-0 bg-white rounded-2xl p-2.5 sm:p-3 border border-gray-100 shadow-sm hover:shadow-md transition flex flex-col justify-between cursor-pointer">
+        <div class="relative bg-gray-100 rounded-xl overflow-hidden aspect-square p-0.5 mb-3 flex items-center justify-center border border-gray-300">
             ${outOfStock ? `<span class="absolute top-2 left-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full uppercase z-10">Out of Stock</span>` : ''}
-            <img src="${imageUrl}" alt="${title}" loading="lazy" decoding="async" class="block w-full h-full object-contain object-center scale-110 sm:scale-115 transform transition-transform">
-            <button class="absolute top-2 right-2 bg-white/80 backdrop-blur-md p-1.5 rounded-full text-gray-600 hover:text-red-600 text-xs z-10">
+            <img src="${imageUrl}" alt="${title}" loading="lazy" decoding="async" class="block w-full h-full object-contain object-center">
+            <button onclick="event.stopPropagation();" class="absolute top-2 right-2 bg-white/80 backdrop-blur-md p-1.5 rounded-full text-gray-600 hover:text-red-600 text-xs z-10">
                 <i class="fa-regular fa-heart"></i>
             </button>
         </div>
         <div class="min-w-0 space-y-1">
             <span class="text-[10px] uppercase font-bold text-gray-400">${category}</span>
-            <h3 class="text-xs sm:text-sm font-bold truncate">${title}</h3>
+            <h3 class="text-xs sm:text-sm font-bold leading-tight line-clamp-2 min-h-[2.2rem] sm:min-h-[2.5rem]">${title}</h3>
             ${lowStockNotice}
             <div class="flex items-center justify-between pt-2">
                 <span class="text-sm sm:text-base font-extrabold text-gray-900">Rs. ${price.toLocaleString()}</span>
@@ -515,8 +748,8 @@
             }).join('');
         }
 
-        function addToCart(title, category, price) {
-            cart.push({ title, category, price });
+        function addToCart(title, category, price, imageUrl) {
+            cart.push({ title, category, price, imageUrl: imageUrl || '' });
             updateCartUI();
             toggleCart();
         }
@@ -565,13 +798,58 @@
             totalEl.innerText = `Rs. ${total.toLocaleString()}`;
         }
 
+        function showOrderSuccessPopup(onDone) {
+            const overlay = document.getElementById('order-success-overlay');
+            const card = document.getElementById('order-success-card');
+
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+            requestAnimationFrame(() => {
+                overlay.classList.remove('opacity-0');
+                card.classList.remove('scale-95', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                overlay.classList.add('opacity-0');
+                card.classList.add('scale-95', 'opacity-0');
+                if (typeof onDone === 'function') onDone();
+                setTimeout(() => {
+                    overlay.classList.add('hidden');
+                    overlay.classList.remove('flex');
+                }, 300);
+            }, 4000);
+        }
+
         function placeOrder() {
             const name = document.getElementById('cust-name').value.trim();
             const phone = document.getElementById('cust-phone').value.trim();
+            const province = document.getElementById('cust-province').value.trim();
+            const city = document.getElementById('cust-city').value.trim();
+            const homeAddress = document.getElementById('cust-address').value.trim();
             const total = cart.reduce((sum, item) => sum + item.price, 0);
 
             if (!name || !phone) {
                 alert('Please enter both customer name and phone number.');
+                return;
+            }
+
+            if (!/^03\d{9}$/.test(phone)) {
+                alert('Please enter a valid 11-digit phone number (e.g. 03001234567).');
+                return;
+            }
+
+            if (!province) {
+                alert('Please enter your province.');
+                return;
+            }
+
+            if (!city) {
+                alert('Please enter your city.');
+                return;
+            }
+
+            if (!homeAddress) {
+                alert('Please enter your complete home address.');
                 return;
             }
 
@@ -580,12 +858,22 @@
                 return;
             }
 
+            const itemsSummary = cart.map(item => `${item.title} (Rs. ${item.price.toLocaleString()})`).join(', ');
+            const imageUrls = cart.map(item => item.imageUrl).filter(Boolean).join(', ');
+
+            // Field order here matches the exact column order in the Orders
+            // sheet: Name, Total, Items, Date, Province, City, Home address,
+            // then Phone and Image URL appended at the end.
             const order = {
-                date: new Date().toISOString(),
                 name,
+                total: `Rs. ${total.toLocaleString()}`,
+                items: itemsSummary,
+                date: new Date().toISOString(),
+                province,
+                city,
+                homeAddress,
                 phone,
-                items: cart.map(item => ({ title: item.title, category: item.category, price: item.price })),
-                total: `Rs. ${total.toLocaleString()}`
+                imageUrls
             };
 
             try {
@@ -598,12 +886,16 @@
                     body: JSON.stringify(order)
                 });
 
-                alert('Order placed successfully. Thank you!');
-                cart = [];
-                updateCartUI();
-                toggleCart();
-                document.getElementById('cust-name').value = '';
-                document.getElementById('cust-phone').value = '';
+                showOrderSuccessPopup(() => {
+                    cart = [];
+                    updateCartUI();
+                    toggleCart();
+                    document.getElementById('cust-name').value = '';
+                    document.getElementById('cust-phone').value = '';
+                    document.getElementById('cust-province').value = '';
+                    document.getElementById('cust-city').value = '';
+                    document.getElementById('cust-address').value = '';
+                });
             } catch (error) {
                 console.error(error);
                 alert('Unable to place the order at this time. Please try again later.');
@@ -612,6 +904,369 @@
 
         function escapeHtml(value) {
             return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        /* ================= QUICK VIEW MODAL LOGIC ================= */
+        let qvProduct = null;      // currently open product object
+        let qvImages = [];         // gallery images for the open product
+        let qvImageIndex = 0;
+        let qvQuantity = 1;
+        let qvScrollY = 0;
+        let qvTouchStartX = null;
+
+        // Zoom state
+        const QV_ZOOM_MIN = 1;
+        const QV_ZOOM_MAX = 3;
+        let qvZoom = 1;
+        let qvPanX = 0;
+        let qvPanY = 0;
+        let qvPinchStartDist = null;
+        let qvPinchStartZoom = 1;
+        let qvIsPanning = false;
+        let qvMouseDown = false;
+        let qvPanStartX = 0;
+        let qvPanStartY = 0;
+        let qvPanOriginX = 0;
+        let qvPanOriginY = 0;
+
+        function openQuickView(index) {
+            const items = window.qvCurrentItems || [];
+            const product = items[index];
+            if (!product) return;
+
+            qvProduct = product;
+            qvQuantity = 1;
+
+            // Gallery = main ImageURL (supports a comma-separated list too) +
+            // optional Google Sheet columns H (AdditionalImage1) and I (AdditionalImage2).
+            // Any empty/whitespace value is filtered out so it never creates a
+            // broken image or an empty slot in the gallery.
+            qvImages = (product.ImageURL || '').split(',').map(s => s.trim());
+            if (product.AdditionalImage1) qvImages.push(String(product.AdditionalImage1).trim());
+            if (product.AdditionalImage2) qvImages.push(String(product.AdditionalImage2).trim());
+            qvImages = qvImages.filter(Boolean);
+            if (qvImages.length === 0) qvImages = ['https://via.placeholder.com/600x600?text=No+Image'];
+            qvImageIndex = 0;
+
+            renderQuickView();
+            showQuickViewModal();
+        }
+
+        function renderQuickView() {
+            const p = qvProduct;
+            if (!p) return;
+
+            const title = p.Title || 'Untitled Product';
+            const category = p.Category || 'Product';
+            const price = parseFloat(p.Price) || 0;
+            const stock = parseInt(p.Stock, 10) || 0;
+            const outOfStock = stock <= 0;
+
+            document.getElementById('qv-category').innerText = category;
+            document.getElementById('qv-title').innerText = title;
+            document.getElementById('qv-price').innerText = `Rs. ${price.toLocaleString()}`;
+
+            const stockEl = document.getElementById('qv-stock');
+            if (outOfStock) {
+                stockEl.innerText = 'Out of stock';
+                stockEl.className = 'text-xs sm:text-sm font-semibold text-red-600';
+            } else if (stock <= 5) {
+                stockEl.innerText = `Only ${stock} left in stock!`;
+                stockEl.className = 'text-xs sm:text-sm font-semibold text-orange-600';
+            } else {
+                stockEl.innerText = 'In stock';
+                stockEl.className = 'text-xs sm:text-sm font-semibold text-green-600';
+            }
+
+            // Rating/Reviews are optional and only shown if the Sheet actually
+            // provides them — never fabricated.
+            const ratingSection = document.getElementById('qv-rating-section');
+            if (p.Rating) {
+                const rating = parseFloat(p.Rating) || 0;
+                const full = Math.round(rating);
+                let stars = '';
+                for (let i = 0; i < 5; i++) {
+                    stars += `<i class="fa-solid fa-star${i < full ? '' : ' text-gray-200'}"></i> `;
+                }
+                document.getElementById('qv-rating-stars').innerHTML = stars;
+                document.getElementById('qv-rating-count').innerText = p.Reviews ? `(${p.Reviews} Reviews)` : '';
+                ratingSection.classList.remove('hidden');
+                ratingSection.classList.add('flex');
+            } else {
+                ratingSection.classList.add('hidden');
+                ratingSection.classList.remove('flex');
+            }
+
+            // Description — gracefully hidden if empty, never shows "undefined".
+            const descSection = document.getElementById('qv-description-section');
+            if (p.Description && String(p.Description).trim()) {
+                document.getElementById('qv-description').innerText = String(p.Description).trim();
+                descSection.classList.remove('hidden');
+            } else {
+                descSection.classList.add('hidden');
+            }
+
+            // Details — supports multi-line "Key: Value" pairs, gracefully hidden if empty.
+            const detailsSection = document.getElementById('qv-details-section');
+            if (p.Details && String(p.Details).trim()) {
+                const lines = String(p.Details).split('\n').map(l => l.trim()).filter(Boolean);
+                document.getElementById('qv-details-grid').innerHTML = lines.map(line => {
+                    const idx = line.indexOf(':');
+                    if (idx > -1) {
+                        const key = line.slice(0, idx).trim();
+                        const val = line.slice(idx + 1).trim();
+                        return `<div class="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-gray-100 odd:bg-gray-50">
+                                    <span class="text-[11px] sm:text-xs font-semibold text-gray-500">${escapeHtml(key)}</span>
+                                    <span class="text-[11px] sm:text-xs text-gray-800 text-right">${escapeHtml(val)}</span>
+                                </div>`;
+                    }
+                    return `<div class="px-4 py-2.5 border-b border-gray-100 odd:bg-gray-50 text-[11px] sm:text-xs text-gray-800">${escapeHtml(line)}</div>`;
+                }).join('');
+                detailsSection.classList.remove('hidden');
+            } else {
+                detailsSection.classList.add('hidden');
+            }
+
+            // Add to Cart / Buy Now — disabled when out of stock.
+            const addBtn = document.getElementById('qv-add-btn');
+            const buyBtn = document.getElementById('qv-buy-btn');
+            [addBtn, buyBtn].forEach(btn => {
+                btn.disabled = outOfStock;
+                btn.classList.toggle('opacity-50', outOfStock);
+                btn.classList.toggle('cursor-not-allowed', outOfStock);
+            });
+
+            document.getElementById('qv-qty').innerText = qvQuantity;
+            renderQuickImage();
+        }
+
+        function renderQuickImage() {
+            const img = document.getElementById('qv-image');
+            const title = qvProduct ? (qvProduct.Title || 'Product') : 'Product';
+            qvResetZoom();
+            img.style.opacity = 0;
+            setTimeout(() => {
+                img.src = qvImages[qvImageIndex];
+                img.alt = title;
+                img.style.opacity = 1;
+            }, 120);
+            // If an image URL is broken/unreachable, drop it from the gallery
+            // instead of showing a broken-image icon or breaking the page.
+            img.onerror = () => {
+                if (qvImages.length > 1) {
+                    qvImages.splice(qvImageIndex, 1);
+                    if (qvImageIndex >= qvImages.length) qvImageIndex = 0;
+                    renderQuickImage();
+                } else {
+                    img.onerror = null;
+                    img.src = 'https://via.placeholder.com/600x600?text=No+Image';
+                }
+            };
+
+            const multi = qvImages.length > 1;
+            const prevBtn = document.getElementById('qv-prev');
+            const nextBtn = document.getElementById('qv-next');
+            prevBtn.classList.toggle('hidden', !multi);
+            nextBtn.classList.toggle('hidden', !multi);
+
+            const dots = document.getElementById('qv-dots');
+            dots.innerHTML = multi
+                ? qvImages.map((_, i) => `<span class="qv-thumb-dot${i === qvImageIndex ? ' active' : ''}"></span>`).join('')
+                : '';
+        }
+
+        function changeQuickImage(direction) {
+            if (qvImages.length <= 1) return;
+            qvImageIndex = (qvImageIndex + direction + qvImages.length) % qvImages.length;
+            renderQuickImage();
+        }
+
+        /* ---- Zoom (mobile pinch/double-tap, desktop wheel/dblclick/+-) ---- */
+
+        function qvApplyTransform() {
+            const img = document.getElementById('qv-image');
+            if (!img) return;
+            img.style.transform = `translate(${qvPanX}px, ${qvPanY}px) scale(${qvZoom})`;
+        }
+
+        function qvResetZoom() {
+            qvZoom = 1;
+            qvPanX = 0;
+            qvPanY = 0;
+            qvApplyTransform();
+        }
+
+        function qvZoomBy(delta) {
+            qvZoom = Math.min(QV_ZOOM_MAX, Math.max(QV_ZOOM_MIN, qvZoom + delta));
+            if (qvZoom === QV_ZOOM_MIN) { qvPanX = 0; qvPanY = 0; }
+            qvApplyTransform();
+        }
+
+        function qvToggleZoom() {
+            if (qvZoom > 1) qvResetZoom();
+            else { qvZoom = 2; qvApplyTransform(); }
+        }
+
+        function qvWheelZoom(e) {
+            e.preventDefault(); // keep the scroll on the image, not the page
+            qvZoomBy(e.deltaY < 0 ? 0.25 : -0.25);
+        }
+
+        function qvTouchDistance(touches) {
+            const dx = touches[0].clientX - touches[1].clientX;
+            const dy = touches[0].clientY - touches[1].clientY;
+            return Math.sqrt(dx * dx + dy * dy);
+        }
+
+        function qvTouchStart(e) {
+            if (e.touches.length === 2) {
+                qvPinchStartDist = qvTouchDistance(e.touches);
+                qvPinchStartZoom = qvZoom;
+                qvTouchStartX = null;
+            } else if (e.touches.length === 1) {
+                if (qvZoom > 1) {
+                    qvIsPanning = true;
+                    qvPanStartX = e.touches[0].clientX;
+                    qvPanStartY = e.touches[0].clientY;
+                    qvPanOriginX = qvPanX;
+                    qvPanOriginY = qvPanY;
+                } else {
+                    qvTouchStartX = e.touches[0].clientX;
+                }
+            }
+        }
+
+        function qvTouchMove(e) {
+            if (e.touches.length === 2 && qvPinchStartDist) {
+                e.preventDefault();
+                const factor = qvTouchDistance(e.touches) / qvPinchStartDist;
+                qvZoom = Math.min(QV_ZOOM_MAX, Math.max(QV_ZOOM_MIN, qvPinchStartZoom * factor));
+                qvApplyTransform();
+            } else if (qvIsPanning && e.touches.length === 1) {
+                e.preventDefault();
+                qvPanX = qvPanOriginX + (e.touches[0].clientX - qvPanStartX);
+                qvPanY = qvPanOriginY + (e.touches[0].clientY - qvPanStartY);
+                qvApplyTransform();
+            }
+        }
+
+        function qvTouchEnd(e) {
+            if (qvPinchStartDist !== null && e.touches.length < 2) {
+                qvPinchStartDist = null;
+                if (qvZoom <= 1) qvResetZoom();
+                return;
+            }
+            if (qvIsPanning) {
+                qvIsPanning = false;
+                return;
+            }
+            if (qvTouchStartX === null) return;
+            const dx = e.changedTouches[0].clientX - qvTouchStartX;
+            if (Math.abs(dx) > 40) changeQuickImage(dx > 0 ? -1 : 1);
+            qvTouchStartX = null;
+        }
+
+        function qvPanStart(e) {
+            if (qvZoom <= 1) return;
+            qvMouseDown = true;
+            qvPanStartX = e.clientX;
+            qvPanStartY = e.clientY;
+            qvPanOriginX = qvPanX;
+            qvPanOriginY = qvPanY;
+        }
+
+        function qvPanMove(e) {
+            if (!qvMouseDown || qvZoom <= 1) return;
+            qvPanX = qvPanOriginX + (e.clientX - qvPanStartX);
+            qvPanY = qvPanOriginY + (e.clientY - qvPanStartY);
+            qvApplyTransform();
+        }
+
+        function qvPanEnd() {
+            qvMouseDown = false;
+        }
+
+        function qvQtyChange(delta) {
+            qvQuantity = Math.max(1, qvQuantity + delta);
+            document.getElementById('qv-qty').innerText = qvQuantity;
+        }
+
+        function showQuickViewModal() {
+            const overlay = document.getElementById('quickview-modal');
+            const backdrop = document.getElementById('quickview-backdrop');
+            const panel = document.getElementById('quickview-panel');
+
+            lockBodyScroll();
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+            requestAnimationFrame(() => {
+                backdrop.classList.remove('opacity-0');
+                panel.classList.remove('scale-95', 'opacity-0');
+            });
+        }
+
+        function closeQuickView() {
+            const overlay = document.getElementById('quickview-modal');
+            const backdrop = document.getElementById('quickview-backdrop');
+            const panel = document.getElementById('quickview-panel');
+
+            backdrop.classList.add('opacity-0');
+            panel.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+                unlockBodyScroll();
+            }, 250);
+        }
+
+        function lockBodyScroll() {
+            qvScrollY = window.scrollY;
+            document.body.classList.add('qv-locked');
+            document.body.style.position = 'fixed';
+            document.body.style.top = `-${qvScrollY}px`;
+            document.body.style.left = '0';
+            document.body.style.right = '0';
+        }
+
+        function unlockBodyScroll() {
+            document.body.classList.remove('qv-locked');
+            document.body.style.position = '';
+            document.body.style.top = '';
+            document.body.style.left = '';
+            document.body.style.right = '';
+            window.scrollTo(0, qvScrollY || 0);
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            const overlay = document.getElementById('quickview-modal');
+            if (overlay && !overlay.classList.contains('hidden')) closeQuickView();
+        });
+
+        function quickViewAddToCart() {
+            if (!qvProduct) return;
+            const stock = parseInt(qvProduct.Stock, 10) || 0;
+            if (stock <= 0) return;
+
+            const title = qvProduct.Title || 'Untitled Product';
+            const category = qvProduct.Category || 'Product';
+            const price = parseFloat(qvProduct.Price) || 0;
+            const imageUrl = (qvProduct.ImageURL || '').split(',')[0].trim();
+
+            // Reuses the exact same cart array/data shape as the existing
+            // product-card "+" button — no second cart system.
+            for (let i = 0; i < qvQuantity; i++) {
+                cart.push({ title, category, price, imageUrl });
+            }
+            updateCartUI();
+            closeQuickView();
+            toggleCart();
+        }
+
+        function quickViewBuyNow() {
+            // No separate checkout flow exists yet, so Buy Now uses the same
+            // add-to-cart + open-cart flow as the rest of the site.
+            quickViewAddToCart();
         }
     </script>
 </body>
